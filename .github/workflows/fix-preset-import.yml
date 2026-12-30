@@ -114,7 +114,7 @@ jobs:
           const end = source.indexOf("$('#share-preset-btn').addEventListener", start);
           if (start < 0 || end < 0) throw new Error('Preset helper functions not found');
           const context = { TextEncoder, TextDecoder, atob };
-          vm.runInNewContext(source.slice(start, end) + '\\nglobalThis.api={encodePresetCodePart,parsePresetShareCode,normalizePresetInput};', context);
+          vm.runInNewContext(source.slice(start, end) + ';globalThis.api={encodePresetCodePart,parsePresetShareCode,normalizePresetInput};', context);
           const {encodePresetCodePart,parsePresetShareCode,normalizePresetInput} = context.api;
           const legacy = 'VXL-ABCD-EFGH';
           const publicId = 'A'.repeat(32);
