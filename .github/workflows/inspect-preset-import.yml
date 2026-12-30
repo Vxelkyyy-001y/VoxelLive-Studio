@@ -1,0 +1,54 @@
+name: Inspect VoxelLive preset import code
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-preset-import.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print preset import implementation from app.imy
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+
+          archive = Path("app/src/main/assets/voxel_payload/app.imy")
+          with zipfile.ZipFile(archive) as z:
+              matches = [n for n in z.namelist() if n.endswith("app.js")]
+              print("APP_JS_FILES:", matches)
+              for name in matches:
+                  source = z.read(name).decode("utf-8", "replace")
+                  print("APP_JS_LENGTH:", len(source))
+                  terms = [
+                      "parsePresetShareCode",
+                      "preset-share",
+                      "preset-import",
+                      "VLXG1.",
+                      "importPreset",
+                      "Import Preset",
+                  ]
+                  for term in terms:
+                      print("\\n===== TERM:", term, "=====")
+                      start = 0
+                      count = 0
+                      while count < 4:
+                          index = source.find(term, start)
+                          if index < 0:
+                              break
+                          left = max(0, index - 700)
+                          right = min(len(source), index + 1300)
+                          print(source[left:right].replace("\\n", "\\\\n"))
+                          print("---")
+                          start = index + len(term)
+                          count += 1
+          PY
