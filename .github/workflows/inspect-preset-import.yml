@@ -24,6 +24,17 @@ jobs:
 
           archive = Path("app/src/main/assets/voxel_payload/app.imy")
           with zipfile.ZipFile(archive) as z:
+              print("ARCHIVE_ENTRIES:")
+              for name in z.namelist():
+                  info = z.getinfo(name)
+                  print(name, info.file_size)
+              for name in [n for n in z.namelist() if n.endswith(".pyc")]:
+                  raw = z.read(name)
+                  strings = [part.decode("utf-8", "ignore") for part in raw.split(b"\\x00") if len(part) > 3]
+                  hits = [s for s in strings if "preset" in s.lower() or "share" in s.lower()]
+                  if hits:
+                      print("\\n===== PYC STRINGS:", name, "=====")
+                      print("\\n".join(hits[:100]))
               matches = [n for n in z.namelist() if n.endswith("app.js")]
               print("APP_JS_FILES:", matches)
               for name in matches:
