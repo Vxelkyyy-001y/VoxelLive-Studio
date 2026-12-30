@@ -8,6 +8,7 @@ on:
       - 'windows/**'
       - 'plugin-control/**'
       - 'app/**'
+      - 'tests/**'
       - 'GITHUB-CREATE-FILES.md'
       - '.github/workflows/windows.yml'
 
