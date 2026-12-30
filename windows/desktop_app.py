@@ -12,7 +12,7 @@ from pathlib import Path
 from tkinter import messagebox
 
 APP_TITLE = "VoxelLive Plugin Studio"
-APP_VERSION = "0.3.2"
+APP_VERSION = "0.3.3"
 
 
 def bundle_root() -> Path:
