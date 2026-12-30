@@ -1,0 +1,137 @@
+name: Fix VoxelLive Preset Import
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/fix-preset-import-v2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Patch embedded dashboard input handling
+        run: |
+          python - <<'PY'
+          import os
+          import tempfile
+          import zipfile
+          from pathlib import Path
+
+          archive = Path("app/src/main/assets/voxel_payload/app.imy")
+          old_parser = """function parsePresetShareCode(value) {
+            const match = /^VLXG1\\.([A-Za-z0-9_-]+)\\.([A-Za-z0-9_-]{20,100})\\.([A-Fa-f0-9]{48})$/.exec(String(value || '').trim());
+            if (!match) return null;
+            try {
+              const legacyCode = decodePresetCodePart(match[1]);
+              if (!legacyCode || legacyCode.length > 160) return null;
+              return {legacy_code:legacyCode, public_id:match[2], share_id:match[3]};
+            } catch { return null; }
+          }"""
+          new_parser = """function normalizePresetInput(value) {
+            return String(value || '')
+              .replace(/[\\u200B-\\u200D\\uFEFF]/g, '')
+              .replace(/\\s+/g, '');
+          }
+          function parsePresetShareCode(value) {
+            // Chat apps may wrap long codes across lines or add explanatory text.
+            const normalized = normalizePresetInput(value);
+            const match = /VLXG1\\.([A-Za-z0-9_-]+)\\.([A-Za-z0-9_-]{20,100})\\.([A-Fa-f0-9]{48})/.exec(normalized);
+            if (!match) return null;
+            try {
+              const legacyCode = decodePresetCodePart(match[1]);
+              if (!/^VXL-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/i.test(legacyCode)) return null;
+              return {legacy_code:legacyCode.toUpperCase(), public_id:match[2], share_id:match[3]};
+            } catch { return null; }
+          }"""
+          old_import = """    const bundle = parsePresetShareCode(enteredCode);
+              const legacyCode = bundle ? bundle.legacy_code : enteredCode.trim().toUpperCase();"""
+          new_import = """    const normalizedInput = normalizePresetInput(enteredCode);
+              const bundle = parsePresetShareCode(normalizedInput);
+              const legacyMatch = /VXL-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/i.exec(normalizedInput);
+              if (!bundle && /^VLXG1\\./i.test(normalizedInput)) {
+                throw new Error('Kode preset gabungan tidak lengkap atau rusak. Salin ulang seluruh kode dari pengirim.');
+              }
+              if (!bundle && !legacyMatch) {
+                throw new Error('Format kode preset tidak dikenali. Gunakan kode VXL-XXXX-XXXX atau kode VLXG1 lengkap.');
+              }
+              const legacyCode = bundle ? bundle.legacy_code : legacyMatch[0].toUpperCase();"""
+
+          with zipfile.ZipFile(archive, "r") as source:
+              infos = source.infolist()
+              contents = {info.filename: source.read(info.filename) for info in infos}
+          app_path = "web/app.js"
+          if app_path not in contents:
+              raise SystemExit("web/app.js tidak ditemukan di app.imy")
+          app_js = contents[app_path].decode("utf-8")
+          if old_parser in app_js:
+              app_js = app_js.replace(old_parser, new_parser, 1)
+          elif new_parser not in app_js:
+              raise SystemExit("Bagian parsePresetShareCode tidak cocok; tidak mengubah app.imy")
+          if old_import in app_js:
+              app_js = app_js.replace(old_import, new_import, 1)
+          elif new_import not in app_js:
+              raise SystemExit("Bagian handler Import Preset tidak cocok; tidak mengubah app.imy")
+          contents[app_path] = app_js.encode("utf-8")
+
+          with tempfile.NamedTemporaryFile(dir=archive.parent, suffix=".imy", delete=False) as temp:
+              temp_path = Path(temp.name)
+          try:
+              with zipfile.ZipFile(temp_path, "w") as target:
+                  for info in infos:
+                      target.writestr(info, contents[info.filename])
+              with zipfile.ZipFile(temp_path, "r") as check:
+                  check.testzip()
+                  if check.read(app_path).decode("utf-8") != app_js:
+                      raise SystemExit("Verifikasi app.js dalam arsip gagal")
+              os.replace(temp_path, archive)
+          finally:
+              temp_path.unlink(missing_ok=True)
+
+          output = Path(os.environ["RUNNER_TEMP"]) / "voxellive-app.js"
+          output.write_text(app_js, encoding="utf-8")
+          print("Preset import parser updated. app.imy ZIP integrity verified.")
+          PY
+      - name: Check JavaScript syntax
+        run: node --check "$RUNNER_TEMP/voxellive-app.js"
+      - name: Test legacy and wrapped preset codes
+        run: |
+          node - "$RUNNER_TEMP/voxellive-app.js" <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          const source = fs.readFileSync(process.argv[2], 'utf8');
+          const start = source.indexOf('function encodePresetCodePart');
+          const end = source.indexOf("$('#share-preset-btn').addEventListener", start);
+          if (start < 0 || end < 0) throw new Error('Preset helper functions not found');
+          const context = { TextEncoder, TextDecoder, atob };
+          vm.runInNewContext(source.slice(start, end) + ';globalThis.api={encodePresetCodePart,parsePresetShareCode,normalizePresetInput};', context);
+          const {encodePresetCodePart,parsePresetShareCode,normalizePresetInput} = context.api;
+          const legacy = 'VXL-ABCD-EFGH';
+          const publicId = 'A'.repeat(32);
+          const shareId = '0123456789abcdef'.repeat(3);
+          const code = 'VLXG1.' + encodePresetCodePart(legacy) + '.' + publicId + '.' + shareId;
+          const parsed = parsePresetShareCode('Kode dari teman:\\n' + code.slice(0, 25) + '\\n' + code.slice(25));
+          if (!parsed || parsed.legacy_code !== legacy || parsed.public_id !== publicId || parsed.share_id !== shareId) {
+            throw new Error('Wrapped VLXG1 code did not parse correctly');
+          }
+          const old = normalizePresetInput('Kode lama: VXL-ABCD-\\nEFGH');
+          if (!/VXL-ABCD-EFGH/i.test(old)) throw new Error('Legacy code whitespace normalization failed');
+          console.log('Preset import parser tests passed.');
+          NODE
+      - name: Commit patched Android runtime asset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/main/assets/voxel_payload/app.imy
+          git commit -m "Fix preset import code parsing"
+          git push
