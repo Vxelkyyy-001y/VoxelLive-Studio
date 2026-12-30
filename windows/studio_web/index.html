@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VoxelLive Plugin Studio</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">V</div><div><b>VoxelLive</b><small>PLUGIN STUDIO</small></div></div>
+      <div class="sidebar-caption">WORKSPACE</div>
+      <nav id="studio-nav" class="side-nav">
+        <button class="nav-item active" data-page="overview"><span class="nav-ico">⌂</span>Overview</button>
+        <button class="nav-item" data-page="applications"><span class="nav-ico">▣</span>My Applications</button>
+        <button class="nav-item" data-page="permissions"><span class="nav-ico">♙</span>Application Permissions <i id="pending-badge" class="badge" hidden>0</i></button>
+        <button class="nav-item" data-page="settings"><span class="nav-ico">⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span><span>Studio berjalan lokal</span><small>v0.3.1</small></div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar"><div><span class="crumb">VOXELLIVE /</span> <b id="breadcrumb">Overview</b></div><div class="topbar-right"><span class="local-pill"><i></i> LOCAL WORKSPACE</span><div class="avatar">V</div></div></header>
+
+      <section class="page active" id="page-overview">
+        <div class="welcome-row"><div><span class="eyebrow">APPLICATION FACTORY</span><h1>Create your<br><em>LIVE experience.</em></h1><p class="lead">Buat aplikasi Android VoxelLive dengan pengaturan dari pabrik. Tentukan nama dan icon, lalu atur event, gift, Minecraft map, dan overlay di workspace aplikasi.</p></div><div class="welcome-art"><div class="art-orbit"></div><div class="art-core">V</div><span class="art-chip">BUILD / DEPLOY</span></div></div>
+        <section class="create-panel">
+          <div class="panel-heading"><div><span class="kicker">NEW CUSTOMER APPLICATION</span><h2>Create Application</h2><p>Nama dan icon akan menjadi identitas aplikasi Android yang dihasilkan.</p></div><span class="step-chip">01 / 02</span></div>
+          <form id="create-form" class="create-form">
+            <label class="field"><span>Application Name</span><input id="new-app-name" type="text" maxlength="50" placeholder="Contoh: VoxelLive Survival" required></label>
+            <label class="field"><span>Application Icon</span><div class="icon-upload" id="icon-drop"><div class="icon-preview" id="new-icon-preview">V</div><div class="upload-copy"><b>Upload application icon</b><small>PNG, JPG, atau WebP · Maks. 3 MB</small><span id="new-icon-name">Belum ada icon dipilih</span></div><button type="button" class="button ghost" id="choose-icon">Choose file</button><input id="new-app-icon" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></label>
+            <div class="create-bottom"><p>Application ID dibuat otomatis dan bisa disesuaikan nanti.</p><button class="button primary large" type="submit" id="create-button">Create Application <span>→</span></button></div>
+          </form>
+        </section>
+        <div class="bottom-note"><span>✦</span> Setelah dibuat, konfigurasi aplikasi dikelola dari Plugin Studio. Pelanggan tidak dapat mengubah pengaturan dari APK.</div>
+      </section>
+
+      <section class="page" id="page-applications">
+        <div class="page-title-row"><div><span class="eyebrow">PROJECT LIBRARY</span><h1>My <em>Applications.</em></h1><p class="lead">Semua aplikasi yang sudah dibuat di perangkat ini.</p></div><button class="button primary" data-goto="overview">＋ Create Application</button></div>
+        <div id="app-list" class="app-list"><div class="empty-state">Belum ada aplikasi. Buat aplikasi pertama dari Overview.</div></div>
+      </section>
+
+      <section class="page" id="page-permissions">
+        <div class="page-title-row"><div><span class="eyebrow">ACCOUNT ACCESS CONTROL</span><h1>Application <em>Permissions.</em></h1><p class="lead">Setujui atau blokir akun pelanggan. Satu akun VoxelLive memiliki satu URL overlay permanen.</p></div><button class="button ghost" id="refresh-permissions">↻ Refresh</button></div>
+        <div class="permission-stats"><div><small>PENDING</small><b id="count-pending">—</b></div><div><small>APPROVED</small><b id="count-approved">—</b></div><div><small>BLOCKED</small><b id="count-blocked">—</b></div></div>
+        <div class="panel"><div class="panel-heading"><div><span class="kicker">CUSTOMER REQUESTS</span><h2>Access requests</h2><p>Daftar ini dimuat dari Plugin Control Worker.</p></div><span class="step-chip">ADMIN</span></div><div id="permission-list" class="table-wrap"><div class="empty-state">Hubungkan Plugin Control Worker melalui Settings untuk memuat permintaan pelanggan.</div></div></div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="page-title-row"><div><span class="eyebrow">STUDIO CONFIGURATION</span><h1>Studio <em>Settings.</em></h1><p class="lead">Hubungkan sistem persetujuan pelanggan dan Public Overlay.</p></div></div>
+        <section class="panel settings-panel"><div class="panel-heading"><div><span class="kicker">VOXELCLOUD ADD-ON</span><h2>Plugin Control</h2><p>Worker tambahan untuk approval, pemetaan akun, dan URL overlay per akun. Tidak menimpa Worker VoxelCloud utama.</p></div></div>
+          <form id="settings-form" class="form-grid"><label class="field full"><span>Plugin Control Worker URL</span><input id="control-url" type="url" placeholder="https://voxellive-plugin-control.username.workers.dev"></label><label class="field full"><span>Admin API Key</span><input id="admin-key" type="password" placeholder="Masukkan secret admin worker"></label><div class="form-footer"><small>Admin key disimpan lokal di PC ini, bukan di APK pelanggan.</small><button class="button primary" type="submit">Save Settings</button></div></form>
+        </section>
+        <section class="panel settings-panel"><div class="panel-heading"><div><span class="kicker">PUBLIC OVERLAY</span><h2>Overlay Worker</h2><p>Worker yang digunakan untuk menampilkan gift icon di OBS.</p></div></div><div class="readonly-url">https://voxellive-public-overlay.zyuwafiqillah.workers.dev</div><p class="help-text">URL overlay pelanggan dibuat otomatis ketika admin menekan Approve. URL disimpan berdasarkan akun login VoxelLive, bukan berdasarkan nama plugin.</p></section>
+      </section>
+
+      <section class="page" id="page-workspace">
+        <div class="workspace-header"><button class="back-link" id="back-to-apps">← My Applications</button><div class="workspace-app"><div class="workspace-icon" id="workspace-icon">V</div><div><span class="eyebrow">APPLICATION WORKSPACE</span><h1 id="workspace-name">Application</h1><small id="workspace-id">com.voxellive.customer</small></div></div><button class="button primary" id="build-project">Create Customer Package <span>↓</span></button></div>
+        <nav class="workspace-nav" id="workspace-nav">
+          <button class="active" data-workspace-page="dashboard">Dashboard</button><button data-workspace-page="events">Gift · Follow · Like · Share</button><button data-workspace-page="catalog">Gift Catalog</button><button data-workspace-page="icons">Gift Icons</button><button data-workspace-page="map">Minecraft Map</button><button data-workspace-page="overlay">Public Overlay</button><button data-workspace-page="build">Build</button>
+        </nav>
+
+        <div class="workspace-page active" id="workspace-dashboard">
+          <div class="page-title-row"><div><span class="eyebrow">FACTORY PROJECT</span><h2>Application <em>overview.</em></h2><p class="lead">Konfigurasi yang disimpan di sini akan dimasukkan ke paket source pelanggan.</p></div><span class="factory-pill">FACTORY CONFIGURED</span></div>
+          <div class="summary-grid"><div class="summary-card"><small>APPLICATION ID</small><b id="summary-appid">—</b></div><div class="summary-card"><small>EVENT MODULES</small><b>4 enabled</b></div><div class="summary-card"><small>MINECRAFT PORT</small><b>6464 / LAN</b></div><div class="summary-card"><small>ACCESS CONTROL</small><b>Admin approval</b></div></div>
+          <section class="panel"><div class="panel-heading"><div><span class="kicker">APP IDENTITY</span><h2>Application details</h2></div></div><form id="app-details-form" class="form-grid"><label class="field"><span>Application Name</span><input id="edit-app-name" maxlength="50" required></label><label class="field"><span>Application ID</span><input id="edit-app-id" required></label><label class="field"><span>Version Name</span><input id="edit-version-name" maxlength="20"></label><label class="field"><span>Version Code</span><input id="edit-version-code" type="number" min="1" max="999999"></label><div class="form-footer"><small>Perubahan identitas akan diterapkan ke paket source berikutnya.</small><button class="button primary" type="submit">Save Application</button></div></form></section>
+        </div>
+
+        <div class="workspace-page" id="workspace-events">
+          <div class="page-title-row"><div><span class="eyebrow">EVENT AUTOMATION</span><h2>Event <em>configuration.</em></h2><p class="lead">Satu command per baris. Spasi di dalam command tetap dipertahankan.</p></div><button class="button primary" id="save-events">Save Event Settings</button></div>
+          <div class="event-grid">
+            <section class="panel event-card"><div class="event-head"><span class="event-icon gift">✦</span><div><h3>Gift</h3><small>Gift mapping → Minecraft command</small></div><label class="switch"><input id="gift-enabled" type="checkbox"><span></span></label></div><div class="inline-fields"><label class="field"><span>Gift Name</span><input id="gift-name" placeholder="Rose"></label><label class="field"><span>Gift ID</span><input id="gift-id" placeholder="Gift ID"></label><label class="field"><span>Coins</span><input id="gift-coins" type="number" min="0" placeholder="1"></label></div><label class="field"><span>Minecraft Commands</span><textarea id="gift-commands" rows="4" placeholder="/summon tnt ~ ~ ~&#10;/say {PlayerName} sent {NameGift}"></textarea></label><div class="event-actions"><button class="button outline" id="add-gift-rule">＋ Add Gift Rule</button><small>Gift rules tersimpan satu per satu.</small></div><div id="gift-rule-list" class="rule-list"></div></section>
+            <section class="panel event-card"><div class="event-head"><span class="event-icon follow">♥</span><div><h3>Follow</h3><small>Follow event → Minecraft commands</small></div><label class="switch"><input id="follow-enabled" type="checkbox"><span></span></label></div><label class="field"><span>Commands</span><textarea id="follow-commands" rows="5" placeholder="/say {PlayerName} followed&#10;/title @a title FOLLOW"></textarea></label></section>
+            <section class="panel event-card"><div class="event-head"><span class="event-icon like">♥</span><div><h3>Like</h3><small>Like threshold → Minecraft commands</small></div><label class="switch"><input id="like-enabled" type="checkbox"><span></span></label></div><label class="field"><span>Target Like per trigger</span><input id="like-target" type="number" min="1" max="1000000" value="100"></label><label class="field"><span>Commands</span><textarea id="like-commands" rows="4" placeholder="/say Like goal reached"></textarea></label></section>
+            <section class="panel event-card"><div class="event-head"><span class="event-icon share">↗</span><div><h3>Share</h3><small>Share event → Minecraft commands</small></div><label class="switch"><input id="share-enabled" type="checkbox"><span></span></label></div><label class="field"><span>Commands</span><textarea id="share-commands" rows="5" placeholder="/say {PlayerName} shared the LIVE"></textarea></label></section>
+          </div>
+        </div>
+
+        <div class="workspace-page" id="workspace-catalog">
+          <div class="page-title-row"><div><span class="eyebrow">TIKTOK GIFT LIBRARY</span><h2>Gift <em>catalog.</em></h2><p class="lead">Import daftar gift JSON, lalu cari berdasarkan nama, ID, atau coin. Katalog LIVE realtime tetap dimuat di runtime Android saat TikTok terhubung.</p></div><button class="button outline" id="import-catalog">Import Catalog JSON</button></div>
+          <div class="catalog-search"><span>⌕</span><input id="catalog-search" placeholder="Search gift name, ID, or coin value..."><small id="catalog-count">0 GIFTS</small></div><div id="catalog-list" class="catalog-list"><div class="empty-state">Gift Catalog kosong. Import katalog JSON yang berisi array gift.</div></div>
+        </div>
+
+        <div class="workspace-page" id="workspace-icons">
+          <div class="page-title-row"><div><span class="eyebrow">GIFT DISPLAY ASSETS</span><h2>Gift <em>icons.</em></h2><p class="lead">Upload icon dan atur teks tampilan untuk setiap gift yang sudah dipetakan.</p></div></div>
+          <div id="icon-rules" class="icon-rules"><div class="empty-state">Tambahkan gift mapping terlebih dahulu.</div></div>
+        </div>
+
+        <div class="workspace-page" id="workspace-map">
+          <div class="page-title-row"><div><span class="eyebrow">MINECRAFT BEDROCK</span><h2>Minecraft <em>map.</em></h2><p class="lead">Map dimasukkan ke paket source aplikasi pelanggan.</p></div></div>
+          <section class="panel map-panel"><div class="map-drop"><div class="map-symbol">▧</div><div><b id="map-file-name">Upload Minecraft world</b><small>File .mcworld · Maks. 100 MB</small></div><button class="button outline" id="choose-map">Choose .mcworld</button><input id="map-file" type="file" accept=".mcworld,application/zip" hidden></div><div class="map-actions"><button class="button ghost danger-text" id="remove-map">Remove map</button><small>Map disertakan sebagai asset proyek. Distribusikan hanya map yang boleh kamu gunakan.</small></div></section>
+        </div>
+
+        <div class="workspace-page" id="workspace-overlay">
+          <div class="page-title-row"><div><span class="eyebrow">OBS BROWSER SOURCE</span><h2>Public Gift <em>Overlay.</em></h2><p class="lead">URL overlay dibuat per akun login VoxelLive, bukan per aplikasi. URL dialokasikan otomatis setelah Approve.</p></div><span class="factory-pill">PER ACCOUNT</span></div>
+          <section class="panel"><div class="overlay-flow"><div class="overlay-step">01 <b>Customer logs in</b><small>Akun VoxelLive tervalidasi</small></div><span>→</span><div class="overlay-step">02 <b>Admin approves</b><small>Request disetujui</small></div><span>→</span><div class="overlay-step">03 <b>Unique URL created</b><small>Satu akun, satu overlay</small></div></div><div class="readonly-url">https://voxellive-public-overlay.zyuwafiqillah.workers.dev</div><p class="help-text">Akun yang sama mempertahankan URL yang sama meskipun username TikTok berubah atau memakai aplikasi VoxelLive lain. Pengiriman event overlay diperiksa berdasarkan akun yang telah disetujui.</p></section>
+        </div>
+
+        <div class="workspace-page" id="workspace-build">
+          <div class="page-title-row"><div><span class="eyebrow">CUSTOMER PACKAGE</span><h2>Build <em>application.</em></h2><p class="lead">Generate source project Android yang sudah berisi identitas dan konfigurasi dari pabrik.</p></div></div>
+          <section class="panel build-panel"><div class="build-orb">V</div><div><span class="kicker">ANDROID CUSTOMER SOURCE</span><h3>Factory-configured project</h3><p>Studio akan membuat ZIP project Android lengkap dengan Application ID, nama, icon, gift/event config, dan Minecraft map jika ada. ZIP ini kemudian di-build menjadi APK menggunakan GitHub Actions.</p><button class="button primary large" id="download-project">Create Customer Package <span>↓</span></button><div class="build-status" id="build-status">Belum ada package baru.</div></div></section>
+          <div class="warning-note"><b>Catatan build:</b> Create Customer Package menghasilkan ZIP source Android, bukan APK yang sudah dikompilasi. APK dibuat setelah workflow Android selesai dengan status hijau di GitHub Actions.</div>
+        </div>
+      </section>
+      <div id="toast" class="toast"></div>
+    </main>
+  </div>
+  <input id="catalog-file" type="file" accept="application/json,.json" hidden>
+  <input id="icon-file-any" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  <script src="/app.js"></script>
+</body>
+</html>

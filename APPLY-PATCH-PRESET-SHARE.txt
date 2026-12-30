@@ -1,0 +1,27 @@
+VoxelLive 4.0.1 - Gift Icon ikut Share Preset
+
+Ganti file berikut di ROOT repository GitHub dengan path yang sama:
+1) app/src/main/assets/voxel_payload/app.imy
+2) app/src/main/python/gift_overlay.py
+3) public-overlay/worker.js
+4) tests/test_gift_overlay.py
+5) tests/test_gift_icon_ui.py
+6) README.md
+
+Tambahkan file baru:
+7) tests/test_preset_gift_icon_share.py
+8) docs/PRESET-GIFT-ICON-SHARING.md
+
+Setelah Commit:
+- Deploy VoxelLive Public Overlay akan berjalan karena public-overlay/worker.js berubah.
+- Build Android APK dan Windows EXE perlu dijalankan ulang karena app.imy dan gift_overlay.py berubah.
+- Tidak perlu membuat repository baru.
+- Tidak perlu membuat Worker baru atau API Token baru.
+- Secrets CLOUDFLARE_API_TOKEN dan CLOUDFLARE_ACCOUNT_ID yang sudah ada di repository ini tetap digunakan.
+
+Kode Share Preset baru diawali VLXG1. dan membawa attachment Gift Icon, termasuk gambar upload.
+Lampiran disimpan pada Cloudflare Durable Object selama 90 hari, maksimum 4 MB.
+Kode preset lama tetap bisa diimpor, tetapi tidak membawa attachment Gift Icon.
+
+Catatan: gambar upload (icon_data) ikut disalin sebagai data gambar. Bila memakai Custom Icon URL eksternal,
+URL-nya ikut preset sebagai referensi; file pada server eksternal tidak disalin ke lampiran.

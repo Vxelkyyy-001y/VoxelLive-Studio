@@ -1,0 +1,11 @@
+name = "voxellive-public-overlay"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "OVERLAY_ROOM"
+class_name = "OverlayRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OverlayRoom"]

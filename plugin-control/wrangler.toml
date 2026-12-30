@@ -1,0 +1,13 @@
+name = "voxellive-plugin-control"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Create a D1 database named voxellive-plugin-control and paste its database_id here.
+[[d1_databases]]
+binding = "DB"
+database_name = "voxellive-plugin-control"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+VOXELCLOUD_URL = "https://voxellive-cloud.zyuwafiqillah.workers.dev"
+PUBLIC_OVERLAY_URL = "https://voxellive-public-overlay.zyuwafiqillah.workers.dev"
