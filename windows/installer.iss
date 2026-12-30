@@ -1,5 +1,5 @@
 #define AppName "VoxelLive Plugin Studio"
-#define AppVersion "0.3.2"
+#define AppVersion "0.3.3"
 #define AppExeName "VoxelLive-Plugin-Studio.exe"
 
 [Setup]
