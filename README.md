@@ -12,12 +12,13 @@ Project ini berasal dari source VoxelLive 4.0.1 yang kamu unggah. Bagian Windows
 - Gift Icon menyimpan gambar dan Custom Text per gift.
 - Minecraft `.mcworld` dapat dilampirkan ke source ZIP sebagai asset.
 - Menu Application Permissions memanggil Plugin Control Worker. Saat Approve, Worker membuat atau mempertahankan satu URL overlay berdasarkan **account_id VoxelLive**, tidak berdasarkan aplikasi atau username TikTok.
+- Android customer app starts its own local WebSocket runtime through the foreground service when opened; the dashboard shows the live private LAN link and copyable `/connect ws://...` command for port `6464`.
 - D1 schema dan Plugin Control Worker ada di `plugin-control/`; Worker ini adalah add-on terpisah, bukan pengganti `voxellive-cloud` produksi.
 
 ## Penting: batas implementasi yang belum boleh dianggap selesai
 
 1. `Create Customer Package` menghasilkan **ZIP Android source**, bukan APK siap instal.
-2. Android runtime yang diwarisi dari VoxelLive 4.0.1 masih menggunakan layar autentikasi/dasbor lama. Mode factory read-only, admin approval di layar Android, tombol Start/Stop Minecraft khusus, LAN-only firewall/source-subnet restriction, dan koneksi event ke Plugin Control Worker **belum selesai diintegrasikan end-to-end**.
+2. Android runtime yang diwarisi dari VoxelLive 4.0.1 masih menggunakan layar autentikasi/dasbor lama. Mode factory read-only, admin approval di layar Android, LAN-only firewall/source-subnet restriction, dan koneksi event ke Plugin Control Worker **belum selesai diintegrasikan end-to-end**. WebSocket lokal otomatis dimulai saat aplikasi dibuka dan link/command LAN ditampilkan di dashboard, tetapi pembatasan akses berdasarkan subnet masih harus ditambahkan dan diuji.
 3. `factory-config.json` sudah ditanam dalam paket source dan disalin ke direktori data Android. Saat runtime mulai, konfigurasi Like/Share dibuat satu kali ke `event_system.json`; konfigurasi Gift/Follow factory belum diterapkan ke backend `server.pyc`. Karena itu jangan menganggap semua editor Studio otomatis mengubah perilaku APK saat ini.
 4. Minecraft WebSocket sekarang default bind ke `0.0.0.0` agar perangkat lain di jaringan lokal dapat menjangkau port 6464. Ini bukan filter LAN-only yang ketat; jangan melakukan port-forwarding ke internet. Pembatasan koneksi berdasarkan subnet perlu ditambahkan dan diuji di Android.
 5. Endpoint validasi akun VoxelCloud dalam Plugin Control Worker perlu dicocokkan dengan response Worker VoxelCloud milikmu. Integrasi ini belum diuji terhadap akun nyata.

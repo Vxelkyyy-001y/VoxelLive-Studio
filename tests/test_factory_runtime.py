@@ -36,5 +36,55 @@ class FactoryRuntimeTests(unittest.TestCase):
         )
 
 
+    def test_websocket_snapshot_returns_private_lan_url_when_listener_is_ready(self):
+        import socket
+
+        class FakeBackend:
+            state = {}
+            get_lan_ip = lambda self: "192.168.1.44"
+
+            def __init__(self, port):
+                self.MC_PORT = port
+
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen(1)
+            port = listener.getsockname()[1]
+            snapshot = local_launcher._websocket_snapshot(FakeBackend(port))
+
+        self.assertTrue(snapshot["websocket_ready"])
+        self.assertEqual(snapshot["websocket_host"], "192.168.1.44")
+        self.assertEqual(snapshot["websocket_port"], port)
+        self.assertEqual(snapshot["websocket_url"], f"ws://192.168.1.44:{port}")
+
+    def test_websocket_snapshot_hides_non_private_addresses(self):
+        class FakeBackend:
+            state = {}
+            MC_PORT = 6464
+
+            def get_lan_ip(self):
+                return "8.8.8.8"
+
+        snapshot = local_launcher._websocket_snapshot(FakeBackend())
+        self.assertFalse(snapshot["websocket_ready"])
+        self.assertEqual(snapshot["websocket_host"], "")
+        self.assertEqual(snapshot["websocket_url"], "")
+
+    def test_websocket_snapshot_reports_not_ready_when_port_is_closed(self):
+        import socket
+
+        class FakeBackend:
+            state = {}
+            get_lan_ip = lambda self: "192.168.1.44"
+
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as unused:
+            unused.bind(("127.0.0.1", 0))
+            port = unused.getsockname()[1]
+        backend = FakeBackend()
+        backend.MC_PORT = port
+        snapshot = local_launcher._websocket_snapshot(backend)
+        self.assertFalse(snapshot["websocket_ready"])
+
+
 if __name__ == "__main__":
     unittest.main()

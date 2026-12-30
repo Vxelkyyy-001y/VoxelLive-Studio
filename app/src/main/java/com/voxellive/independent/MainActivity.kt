@@ -2,6 +2,8 @@ package com.voxellive.independent
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -12,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
 import android.view.View
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -24,11 +27,13 @@ import android.widget.TextView
 import android.widget.Toast
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONObject
 import kotlin.concurrent.thread
 
 class MainActivity : Activity() {
     companion object {
         private const val DASHBOARD_URL = "http://127.0.0.1:8766/"
+        private const val STATUS_BRIDGE_URL = "http://127.0.0.1:8767/status"
         private const val REQUEST_NOTIFICATIONS = 3101
         private const val MAX_STARTUP_ATTEMPTS = 100
     }
@@ -63,6 +68,7 @@ class MainActivity : Activity() {
         webView = WebView(this).apply {
             setBackgroundColor(Color.rgb(12, 16, 32))
             settings.javaScriptEnabled = true
+            addJavascriptInterface(DashboardBridge(), "VoxelLiveNative")
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
             settings.allowFileAccess = false
@@ -93,6 +99,7 @@ class MainActivity : Activity() {
                     retryButton.visibility = View.GONE
                     webView.visibility = View.VISIBLE
                     startupOverlay.visibility = View.GONE
+                    installWebSocketDashboardCard()
                 }
             }
         }
@@ -129,6 +136,126 @@ class MainActivity : Activity() {
         root.addView(startupOverlay, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         webView.visibility = View.GONE
+    }
+
+    private inner class DashboardBridge {
+        @JavascriptInterface
+        fun getWebSocketInfo(): String {
+            var connection: HttpURLConnection? = null
+            return try {
+                connection = (URL(STATUS_BRIDGE_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 700
+                    readTimeout = 700
+                    requestMethod = "GET"
+                    useCaches = false
+                }
+                if (connection.responseCode !in 200..299) {
+                    throw IllegalStateException("Status bridge is not ready")
+                }
+                connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } catch (_: Exception) {
+                JSONObject()
+                    .put("ok", false)
+                    .put("websocket_ready", false)
+                    .put("websocket_host", "")
+                    .put("websocket_port", 6464)
+                    .toString()
+            } finally {
+                connection?.disconnect()
+            }
+        }
+
+        @JavascriptInterface
+        fun copyText(value: String) {
+            val text = value.trim()
+            if (!text.startsWith("ws://") && !text.startsWith("/connect ws://")) return
+            handler.post {
+                try {
+                    val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("VoxelLive WebSocket", text))
+                    Toast.makeText(this@MainActivity, "WebSocket berhasil disalin", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Gagal menyalin WebSocket", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun installWebSocketDashboardCard() {
+        val script = """
+            (function () {
+              if (!document.body || !window.VoxelLiveNative) return;
+              var card = document.getElementById('voxellive-ws-card');
+              if (!card) {
+                var style = document.createElement('style');
+                style.textContent =
+                  '#voxellive-ws-card{box-sizing:border-box;margin:12px;padding:14px 15px;border-radius:16px;border:1px solid rgba(150,155,255,.25);background:linear-gradient(135deg,#10172d,#20244a);color:#f8fafc;font-family:Arial,sans-serif;position:relative;z-index:20;}' +
+                  '#voxellive-ws-card *{box-sizing:border-box;}' +
+                  '#voxellive-ws-card .vxl-ws-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}' +
+                  '#voxellive-ws-card .vxl-ws-title{font-size:13px;font-weight:800;letter-spacing:.5px;}' +
+                  '#voxellive-ws-card .vxl-ws-sub{display:block;margin-top:4px;font-size:11px;color:#b8c1dc;}' +
+                  '#voxellive-ws-card .vxl-ws-status{white-space:nowrap;border-radius:20px;padding:5px 9px;background:#493a20;color:#ffd58a;font-size:10px;font-weight:800;}' +
+                  '#voxellive-ws-card .vxl-ws-status[data-state=ready]{background:#123d32;color:#8af0c4;}' +
+                  '#voxellive-ws-card .vxl-ws-field{margin-top:10px;}' +
+                  '#voxellive-ws-card .vxl-ws-label{display:block;margin-bottom:6px;color:#bac5e3;font-size:10px;font-weight:700;letter-spacing:.7px;}' +
+                  '#voxellive-ws-card code{display:block;overflow-wrap:anywhere;padding:10px;border-radius:9px;background:rgba(4,8,20,.55);color:#fff;font-size:12px;}' +
+                  '#voxellive-ws-card .vxl-ws-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}' +
+                  '#voxellive-ws-card button{border:0;border-radius:9px;padding:9px 12px;background:#7565ff;color:white;font-size:10px;font-weight:800;letter-spacing:.3px;}' +
+                  '#voxellive-ws-card button.secondary{background:#343b5b;}' +
+                  '#voxellive-ws-card button:disabled{opacity:.45;}';
+                document.head.appendChild(style);
+                card = document.createElement('section');
+                card.id = 'voxellive-ws-card';
+                card.innerHTML =
+                  '<div class="vxl-ws-head"><div><div class="vxl-ws-title">MINECRAFT WEBSOCKET</div><small class="vxl-ws-sub">Server lokal otomatis berjalan di perangkat ini</small></div><span id="vxl-ws-status" class="vxl-ws-status">STARTING</span></div>' +
+                  '<div class="vxl-ws-field"><span class="vxl-ws-label">WEBSOCKET LINK</span><code id="vxl-ws-link">Mendeteksi alamat LAN…</code><div class="vxl-ws-actions"><button id="vxl-ws-copy-link" type="button">SALIN LINK</button></div></div>' +
+                  '<div class="vxl-ws-field"><span class="vxl-ws-label">MINECRAFT COMMAND</span><code id="vxl-ws-command">Menunggu alamat LAN…</code><div class="vxl-ws-actions"><button id="vxl-ws-copy-command" class="secondary" type="button">SALIN COMMAND</button></div></div>';
+                document.body.insertBefore(card, document.body.firstChild);
+              }
+
+              function refreshWebSocketInfo() {
+                try {
+                  var data = JSON.parse(window.VoxelLiveNative.getWebSocketInfo());
+                  var host = String(data.websocket_host || '');
+                  var port = Number(data.websocket_port || 6464);
+                  var ready = data.websocket_ready === true;
+                  var link = host ? ('ws://' + host + ':' + port) : '';
+                  var command = link ? ('/connect ' + link) : '';
+                  var status = document.getElementById('vxl-ws-status');
+                  var linkNode = document.getElementById('vxl-ws-link');
+                  var commandNode = document.getElementById('vxl-ws-command');
+                  var copyLink = document.getElementById('vxl-ws-copy-link');
+                  var copyCommand = document.getElementById('vxl-ws-copy-command');
+                  if (!status || !linkNode || !commandNode || !copyLink || !copyCommand) return;
+                  linkNode.textContent = link || 'Hubungkan HP ke Wi-Fi yang sama dengan Minecraft';
+                  commandNode.textContent = command || 'Menunggu alamat jaringan lokal…';
+                  status.textContent = ready ? 'WEBSOCKET READY' : (host ? 'STARTING…' : 'WAITING FOR WI-FI');
+                  status.setAttribute('data-state', ready ? 'ready' : 'waiting');
+                  copyLink.disabled = !link;
+                  copyCommand.disabled = !command;
+                  window.__voxelliveWsLink = link;
+                  window.__voxelliveWsCommand = command;
+                  copyLink.onclick = function () {
+                    if (window.__voxelliveWsLink) window.VoxelLiveNative.copyText(window.__voxelliveWsLink);
+                  };
+                  copyCommand.onclick = function () {
+                    if (window.__voxelliveWsCommand) window.VoxelLiveNative.copyText(window.__voxelliveWsCommand);
+                  };
+                } catch (error) {
+                  var statusNode = document.getElementById('vxl-ws-status');
+                  if (statusNode) {
+                    statusNode.textContent = 'STARTING…';
+                    statusNode.setAttribute('data-state', 'waiting');
+                  }
+                }
+              }
+
+              if (window.__voxelliveWsTimer) window.clearInterval(window.__voxelliveWsTimer);
+              refreshWebSocketInfo();
+              window.__voxelliveWsTimer = window.setInterval(refreshWebSocketInfo, 2500);
+            })();
+        """.trimIndent()
+        webView.evaluateJavascript(script, null)
     }
 
     private fun requestNotificationPermissionIfNeeded() {

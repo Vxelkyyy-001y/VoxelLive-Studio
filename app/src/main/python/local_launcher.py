@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import inspect
+import ipaddress
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -283,11 +284,47 @@ def _patch_runtime_features(server):
 
 
 
+def _websocket_snapshot(backend):
+    """Return this installation's current LAN WebSocket endpoint.
+
+    Advertise only private IPv4 addresses so cellular/public addresses are not
+    presented as a same-Wi-Fi connection target.
+    """
+    host = ""
+    port = MINECRAFT_PORT
+    ready = False
+    if backend is not None:
+        try:
+            candidate = str(backend.get_lan_ip()).strip()
+            address = ipaddress.ip_address(candidate)
+            if address.version == 4 and address.is_private and not address.is_loopback and not address.is_link_local:
+                host = str(address)
+        except (AttributeError, TypeError, ValueError, OSError):
+            host = ""
+        try:
+            port = int(getattr(backend, "MC_PORT", MINECRAFT_PORT))
+        except (TypeError, ValueError, OverflowError):
+            port = MINECRAFT_PORT
+        if host and 1 <= port <= 65535:
+            try:
+                with socket.create_connection((LOCAL_HOST, port), timeout=0.2):
+                    ready = True
+            except OSError:
+                ready = False
+    url = f"ws://{host}:{port}" if host and 1 <= port <= 65535 else ""
+    return {
+        "websocket_ready": ready,
+        "websocket_host": host,
+        "websocket_port": port,
+        "websocket_url": url,
+    }
+
+
 class _AndroidStatusBridge:
-    """Expose the connection booleans needed by the Android notification.
+    """Expose local connection status and this installation's WebSocket endpoint.
 
     This endpoint binds to loopback only and does not expose account credentials,
-    event contents, or dashboard configuration.
+    event contents, or dashboard configuration to the LAN.
     """
 
     def __init__(self):
@@ -313,6 +350,7 @@ class _AndroidStatusBridge:
             "tiktok_connected": tiktok_status == "connected",
             "minecraft_connected": minecraft_connected,
             "finity_connected": finity_connected,
+            **_websocket_snapshot(backend),
         }
 
     def start(self, backend):
