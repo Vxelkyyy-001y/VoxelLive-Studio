@@ -1,0 +1,43 @@
+name: Inspect VoxelLive preset backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/inspect-preset-backend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect packaged backend
+        run: |
+          python - <<'PY'
+          import zipfile
+          from pathlib import Path
+          archive = Path("app/src/main/assets/voxel_payload/app.imy")
+          with zipfile.ZipFile(archive) as z:
+              print("ARCHIVE ENTRIES")
+              for name in z.namelist():
+                  info = z.getinfo(name)
+                  print(name, info.file_size)
+              for name in [n for n in z.namelist() if n.endswith(".pyc")]:
+                  raw = z.read(name)
+                  strings = [x.decode("utf-8", "ignore") for x in raw.split(b"\\x00") if len(x) > 3]
+                  hits = [x for x in strings if "preset" in x.lower() or "share" in x.lower() or "import" in x.lower()]
+                  if hits:
+                      print("\\nPYC STRINGS:", name)
+                      print("\\n".join(hits[:180]))
+              for name in [n for n in z.namelist() if n.endswith("app.js")]:
+                  source = z.read(name).decode("utf-8", "replace")
+                  for term in ["function makePresetShareId", "parsePresetShareCode", "$('#import-preset-btn')", "/api/presets/import"]:
+                      i = source.find(term)
+                      if i >= 0:
+                          print("\\nAPP JS:", term)
+                          print(source[max(0,i-500):min(len(source),i+2800)])
+          PY
