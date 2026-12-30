@@ -55,6 +55,28 @@ jobs:
             --collect-all webview `
             windows/desktop_app.py
 
+      - name: Verify Android template is embedded in EXE
+        shell: pwsh
+        run: |
+          @'
+          from PyInstaller.archive.readers import CArchiveReader
+          exe = r"dist/VoxelLive-Plugin-Studio.exe"
+          archive = CArchiveReader(exe)
+          entries = [str(name).replace("\\\\", "/").lower() for name in archive.toc.keys()]
+          required = [
+              "source-template/app/build.gradle.kts",
+              "source-template/settings.gradle.kts",
+          ]
+          missing = [item for item in required if not any(item in name for name in entries)]
+          print("Embedded template entries:")
+          for name in entries:
+              if "source-template" in name:
+                  print(" -", name)
+          if missing:
+              raise SystemExit("Android template not embedded in EXE: " + ", ".join(missing))
+          print("Android template embedding verified.")
+          '@ | python -
+
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
 
@@ -69,7 +91,7 @@ jobs:
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: VoxelLive-Plugin-Studio-Windows-0.3.1
+          name: VoxelLive-Plugin-Studio-Windows-0.3.2
           path: |
             dist/VoxelLive-Plugin-Studio.exe
             dist/VoxelLive-Plugin-Studio-Setup.exe
