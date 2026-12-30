@@ -1,14 +1,10 @@
 name: Build VoxelLive Customer APK
 
+# This workflow is for generated customer-source repositories only.
+# The Plugin Studio source repository itself does not contain customer.properties
+# or the generated factory-config.json, so APK builds are manual in customer repos.
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
-    paths:
-      - 'app/**'
-      - '*.gradle.kts'
-      - 'customer.properties'
-      - '.github/workflows/build-customer-apk.yml'
 
 permissions:
   contents: read
