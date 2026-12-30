@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-APP_VERSION = "0.3.1"
+APP_VERSION = "0.3.3"
 HOST = "127.0.0.1"
 PORT = 8767
 
