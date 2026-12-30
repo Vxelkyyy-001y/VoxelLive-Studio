@@ -49,9 +49,9 @@ jobs:
             --paths windows `
             --add-data "windows/studio_web;windows/studio_web" `
             --add-data "app;source-template/app" `
-            --add-data "build.gradle.kts;source-template/build.gradle.kts" `
-            --add-data "settings.gradle.kts;source-template/settings.gradle.kts" `
-            --add-data "gradle.properties;source-template/gradle.properties" `
+            --add-data "build.gradle.kts;source-template" `
+            --add-data "settings.gradle.kts;source-template" `
+            --add-data "gradle.properties;source-template" `
             --collect-all webview `
             windows/desktop_app.py
 
@@ -62,7 +62,7 @@ jobs:
           from PyInstaller.archive.readers import CArchiveReader
           exe = r"dist/VoxelLive-Plugin-Studio.exe"
           archive = CArchiveReader(exe)
-          entries = [str(name).replace("\\\\", "/").lower() for name in archive.toc.keys()]
+          entries = [str(name).replace("\\", "/").lower() for name in archive.toc.keys()]
           required = [
               "source-template/app/build.gradle.kts",
               "source-template/settings.gradle.kts",
@@ -91,7 +91,7 @@ jobs:
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: VoxelLive-Plugin-Studio-Windows-0.3.2
+          name: VoxelLive-Plugin-Studio-Windows-0.3.3
           path: |
             dist/VoxelLive-Plugin-Studio.exe
             dist/VoxelLive-Plugin-Studio-Setup.exe
